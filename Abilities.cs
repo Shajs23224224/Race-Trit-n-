@@ -11,7 +11,8 @@ public sealed class Abilities
     private readonly ProjectileService _shots;
     private readonly Random _rng = new();
     private readonly Dictionary<(int account, string ability), long> _cooldowns = new();
-    private readonly Dictionary<int, (int projectileIndex, long expires)> _tempests = new();
+    private readonly Dictionary<int, (int projectileIndex, long token, long expires)> _tempests = new();
+    private long _tempestToken;
     private readonly List<(long at, Action run)> _scheduled = new();
 
     public Abilities(Func<Config> cfg, ProjectileService shots)
@@ -106,12 +107,14 @@ public sealed class Abilities
 
         int ticks = (int)(a.DuracionSegundos * 60 * (1 + Math.Min(0.50, 0.01 * p.Depth)));
         int projectileIndex = i;
-        _tempests[pl.Index] = (projectileIndex, now + ticks);
+        long token = ++_tempestToken;
+        _tempests[pl.Index] = (projectileIndex, token, now + ticks);
 
         // El buff va después: el cliente debe tener ya el minion o descartaría el buff.
         _scheduled.Add((now + 10, () =>
         {
-            if (_tempests.TryGetValue(pl.Index, out var t) && t.projectileIndex == projectileIndex)
+            if (_tempests.TryGetValue(pl.Index, out var t) && t.projectileIndex == projectileIndex &&
+                t.token == token && pl.Account != null && pl.Account.ID == p.AccountId)
                 pl.SetBuff(BuffID.SharknadoMinion, ticks, true);
         }));
     }

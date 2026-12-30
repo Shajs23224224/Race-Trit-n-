@@ -15,7 +15,7 @@ public static class Combat
 
     public static bool CanPvp(TSPlayer a, TSPlayer b)
     {
-        if (!Alive(a) || !Alive(b) || a.Index == b.Index || b.GodMode) return false;
+        if (!Alive(a) || !Alive(b) || a.Index == b.Index || a.GodMode || b.GodMode || b.TPlayer.immune) return false;
         Player x = a.TPlayer, y = b.TPlayer;
         if (!x.hostile || !y.hostile) return false;
         return x.team == 0 || x.team != y.team;

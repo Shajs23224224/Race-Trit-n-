@@ -61,8 +61,7 @@ public sealed class Config
             ? JsonConvert.DeserializeObject<Config>(File.ReadAllText(path)) ?? new Config()
             : new Config();
         c.Validate();
-        if (!File.Exists(path))
-            File.WriteAllText(path, JsonConvert.SerializeObject(c, Formatting.Indented));
+        File.WriteAllText(path, JsonConvert.SerializeObject(c, Formatting.Indented));
         return c;
     }
 
