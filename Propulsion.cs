@@ -22,7 +22,7 @@ public sealed class Propulsion
     private const float BurstMicroStep = 3.0f;
 
     public void Update(TSPlayer pl, ref long nextBurst, ref long burstUntil,
-                       ref long lastMicroStep, long tick)
+                       ref long lastMicroStep, ref long lastTrailTick, long tick)
     {
         if (!Combat.Alive(pl)) return;
 
@@ -58,7 +58,7 @@ public sealed class Propulsion
             float step = burst ? BurstMicroStep : NormalMicroStep;
             Vector2 offset = new(horizontal * step, 0f);
             Vector2 allowed = Collision.TileCollision(player.position, offset,
-                player.width, player.height, false, false, player.gravDir);
+                player.width, player.height, false, false, (int)player.gravDir);
             if (Math.Abs(allowed.X - offset.X) < 0.01f)
             {
                 player.position += offset;
@@ -68,19 +68,26 @@ public sealed class Propulsion
             }
         }
 
-        if (burst)
+        if (burst && tick - lastTrailTick >= 6)
         {
-            // Estela azul/cian visible para los clientes. Se transmite como polvo nativo.
-            int dustIndex = Dust.NewDust(player.position + new Vector2(0f, player.height * 0.45f),
-                player.width, Math.Max(4, player.height / 3), DustID.BlueCrystalShard,
-                -horizontal * 1.5f, 0.2f, 80, new Color(90, 235, 255), 1.35f);
-            if (dustIndex >= 0 && dustIndex < Main.maxDust)
+            lastTrailTick = tick;
+            // Typhoon nativo usado solo como partícula visual: sin daño, colisión ni hostilidad.
+            Vector2 trailPosition = player.Center - new Vector2(horizontal * 18f, 0f);
+            int visualIndex = Projectile.NewProjectile(Projectile.GetNoneSource(),
+                trailPosition.X, trailPosition.Y, 0f, 0f, ProjectileID.Typhoon, 0, 0f, pl.Index);
+            if (visualIndex >= 0 && visualIndex < Main.maxProjectiles)
             {
-                Dust dust = Main.dust[dustIndex];
-                dust.noGravity = true;
-                dust.velocity *= 0.35f;
-                dust.scale = 1.25f;
-                NetMessage.SendData(MessageID.Dust, -1, -1, null, dustIndex);
+                Projectile visual = Main.projectile[visualIndex];
+                visual.friendly = false;
+                visual.hostile = false;
+                visual.damage = 0;
+                visual.knockBack = 0f;
+                visual.tileCollide = false;
+                visual.timeLeft = 10;
+                visual.alpha = 100;
+                visual.scale = 0.55f;
+                visual.netUpdate = true;
+                NetMessage.SendData(MessageID.SyncProjectile, -1, -1, null, visualIndex);
             }
         }
 
