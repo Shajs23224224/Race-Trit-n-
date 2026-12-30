@@ -20,6 +20,8 @@ public sealed class ProjectileService
         public int Index, Type, Owner, Account, Damage, ImmunityTicks;
         public float MaxRange;
         public long Expires;
+        public readonly HashSet<int> HitNpcs = new();
+        public Vector2 PreviousCenter;
     }
 
     private readonly List<Shot> _shots = new();
@@ -42,7 +44,7 @@ public sealed class ProjectileService
 
         // Algunos proyectiles vanilla usados como habilidades tienen valores hostiles por defecto.
         // Reconfigurarlos en el servidor evita que dependan de un cliente o dañen al propio equipo.
-        p.friendly = true;
+        p.friendly = false; // El impacto NPC se resuelve una sola vez en el servidor.
         p.hostile = false;
         p.damage = damage;
         p.originalDamage = damage;
@@ -54,7 +56,8 @@ public sealed class ProjectileService
         {
             Index = i, Type = type, Owner = owner.Index,
             Account = owner.Account.ID, Damage = damage, Expires = now + lifeTicks,
-            MaxRange = maxRange, ImmunityTicks = Math.Max(1, immunityTicks)
+            MaxRange = maxRange, ImmunityTicks = Math.Max(1, immunityTicks),
+            PreviousCenter = p.Center
         });
         return true;
     }
@@ -87,18 +90,46 @@ public sealed class ProjectileService
             }
 
             // Mantiene el perfil de daño correcto aunque la IA vanilla del proyectil actualice estados.
-            p.friendly = true;
+            p.friendly = false;
             p.hostile = false;
             p.damage = s.Damage;
 
+            // Colisión autoritativa: el servidor aplica el daño. No dependemos de que
+            // el cliente procese como amistoso un proyectil creado por el servidor.
             Rectangle box = Combat.Box(p);
+            Vector2 currentCenter = p.Center;
+            float halfW = Math.Max(4f, p.width * 0.5f);
+            float halfH = Math.Max(4f, p.height * 0.5f);
+            Rectangle sweep = new(
+                (int)(Math.Min(s.PreviousCenter.X, currentCenter.X) - halfW),
+                (int)(Math.Min(s.PreviousCenter.Y, currentCenter.Y) - halfH),
+                (int)(Math.Abs(currentCenter.X - s.PreviousCenter.X) + halfW * 2),
+                (int)(Math.Abs(currentCenter.Y - s.PreviousCenter.Y) + halfH * 2));
+
             for (int n = 0; n < Main.maxNPCs; n++)
             {
                 NPC npc = Main.npc[n];
-                if (!Combat.ValidNpc(npc) || !box.Intersects(Combat.Box(npc))) continue;
+                if (s.HitNpcs.Contains(n) || !Combat.ValidNpc(npc) ||
+                    !sweep.Intersects(Combat.Box(npc))) continue;
+
+                s.HitNpcs.Add(n);
+                int direction = npc.Center.X < currentCenter.X ? -1 : 1;
+                npc.StrikeNPC(new NPC.HitInfo
+                {
+                    Damage = Math.Max(1, s.Damage),
+                    Knockback = 2f,
+                    HitDirection = direction,
+                    Crit = false
+                });
                 npc.ApplyInteraction(s.Owner, false);
+                NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, n);
                 onNpcTouch(npc, s.Account);
+                p.Kill();
+                _shots.RemoveAt(k);
+                break;
             }
+            s.PreviousCenter = currentCenter;
+            if (!_shots.Contains(s)) continue;
 
             if (!owner.TPlayer.hostile) continue;
             foreach (TSPlayer target in TShock.Players)
