@@ -74,6 +74,35 @@ public sealed class Abilities
         return true;
     }
 
+    // ---------- Disparo automático con armas de asta/tridente ----------
+    public bool IsTrident(Item it) =>
+        it != null && it.damage > 0 && _cfg().ArmasTridente.Contains(it.type);
+
+    public bool TryTridentShark(TSPlayer pl, Profile p, Rectangle target, int hitDamage,
+                                long now, long lastUse, int lastWeaponType)
+    {
+        Item it = pl.SelectedItem;
+        if (!Combat.Alive(pl) || !IsTrident(it) || it.type != lastWeaponType ||
+            now - lastUse < 0 || now - lastUse > 20) return false;
+
+        Vector2 center = pl.TPlayer.Center;
+        var closest = new Vector2(Math.Clamp(center.X, target.Left, target.Right),
+                                  Math.Clamp(center.Y, target.Top, target.Bottom));
+        float reach = Math.Max(it.width, it.height) * it.scale + 112f;
+        if (Vector2.Distance(center, closest) > reach) return false;
+
+        BiteConfig cfg = _cfg().Mordida;
+        if (CoolingDown(p, "tridente_tiburon", now, out _)) return false;
+
+        int raw = cfg.DanoBase + (int)(Math.Max(0, hitDamage) * cfg.PorcentajeDelGolpe);
+        int damage = Math.Min(cfg.DanoMaximo, Scale(raw, p));
+        Vector2 direction = Combat.Unit(new Vector2(target.Center.X, target.Center.Y) - center);
+        if (!_shots.Spawn(pl, ProjectileID.MiniSharkron, center, direction * cfg.Velocidad,
+                          damage, now, 90)) return false;
+        StartCooldown(p, "tridente_tiburon", cfg.EsperaSegundos, now);
+        return true;
+    }
+
     // ---------- Activas ----------
     public string Use(string name, TSPlayer pl, Profile p, long now)
     {
