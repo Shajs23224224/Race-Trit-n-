@@ -19,6 +19,7 @@ public sealed partial class TritonPlugin : TerrariaPlugin
     {
         public int Account;
         public long LastUse = -1000;
+        public int LastWeaponType;
         public long LastWetBuff;
         public bool Wet, Dead;
         public DominionState Dominion = new();
@@ -124,7 +125,11 @@ public sealed partial class TritonPlugin : TerrariaPlugin
                 continue;
             }
             s.Dead = false;
-            if (pl.TPlayer.controlUseItem) s.LastUse = _tick;
+            if (pl.TPlayer.itemAnimation > 0 || pl.TPlayer.itemTime > 0)
+            {
+                s.LastUse = _tick;
+                s.LastWeaponType = pl.SelectedItem?.type ?? 0;
+            }
             if ((_tick + i) % 10 == 0) UpdateAquatic(pl, s);
             if ((_tick + i) % 15 == 0) EnsureShellEquipped(pl);
             _dominion.Update(pl, p, s.Dominion, _tick);
@@ -211,7 +216,8 @@ public sealed partial class TritonPlugin : TerrariaPlugin
         NPC npc = Main.npc[id];
         if (!Combat.ValidNpc(npc)) return;
         Participate(npc, p.AccountId);
-        _abilities.TryBite(e.Player, p, Combat.Box(npc), e.Damage, _tick, StateOf(e.Player).LastUse);
+        State state = StateOf(e.Player);
+        _abilities.TryBite(e.Player, p, Combat.Box(npc), e.Damage, _tick, state.LastUse, state.LastWeaponType);
     });
 
     private void OnPlayerDamage(object sender, GetDataHandlers.PlayerDamageEventArgs e) => Guard(() =>
@@ -221,7 +227,8 @@ public sealed partial class TritonPlugin : TerrariaPlugin
         if (e.Handled || !e.PVP || p == null || p.Stage == 0 || id < 0 || id >= Main.maxPlayers) return;
         TSPlayer target = TShock.Players[id];
         if (!Combat.CanPvp(e.Player, target)) return;
-        _abilities.TryBite(e.Player, p, Combat.Box(target.TPlayer), e.Damage, _tick, StateOf(e.Player).LastUse);
+        State state = StateOf(e.Player);
+        _abilities.TryBite(e.Player, p, Combat.Box(target.TPlayer), e.Damage, _tick, state.LastUse, state.LastWeaponType);
     });
 
     private void OnNpcKilled(NpcKilledEventArgs e) => Guard(() =>
