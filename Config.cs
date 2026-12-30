@@ -54,6 +54,8 @@ public sealed class Config
     public DominionConfig Dominio = new();
     public int[] EspadasExtra = Array.Empty<int>();
     public int[] EspadasExcluidas = Array.Empty<int>();
+    // Armas de asta de Terraria 1.4.5: lanzas, tridentes, picas y alabardas.
+    public int[] ArmasTridente = { 280, 5687, 4061, 277, 802, 2332, 274, 537, 1186, 390, 1193, 406, 1200, 550, 3836, 1228, 756, 2331, 1947 };
 
     public static Config Load(string path)
     {
@@ -73,6 +75,7 @@ public sealed class Config
         Mordida ??= new(); Burbuja ??= new(); Hidro ??= new(); Tibunado ??= new(); Dominio ??= new();
         EspadasExtra ??= Array.Empty<int>();
         EspadasExcluidas ??= Array.Empty<int>();
+        ArmasTridente ??= new[] { 280, 5687, 4061, 277, 802, 2332, 274, 537, 1186, 390, 1193, 406, 1200, 550, 3836, 1228, 756, 2331, 1947 };
         NivelMaximo = Math.Clamp(NivelMaximo, 1, 500);
         XpBase = Math.Max(1, XpBase);
         XpMaximaPorNpc = Math.Max(1, XpMaximaPorNpc);
