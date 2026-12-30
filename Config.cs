@@ -48,6 +48,10 @@ public sealed class Config
     public int XpMaximaPorNpc = 2500;
     public double[] MultiplicadorEtapa = { 1.0, 1.25, 1.5 };
     public BiteConfig Mordida = new();
+    // Daño independiente para el proyectil automático ID 408 de los tridentes.
+    public int DanoBaseTridente = 150;
+    public double PorcentajeGolpeTridente = 1.0;
+    public int DanoMaximoTridente = 1000;
     public AbilityConfig Burbuja = new() { Dano = 25, Cantidad = 6, Velocidad = 8, EsperaSegundos = 8, Etapa = 1 };
     public AbilityConfig Hidro = new() { Dano = 40, Cantidad = 3, Velocidad = 10, EsperaSegundos = 10, Etapa = 2 };
     public AbilityConfig Tibunado = new() { Dano = 35, DuracionSegundos = 15, EsperaSegundos = 60, Etapa = 2 };
@@ -73,6 +77,9 @@ public sealed class Config
         if (MultiplicadorEtapa == null || MultiplicadorEtapa.Length != 3)
             MultiplicadorEtapa = new[] { 1.0, 1.25, 1.5 };
         Mordida ??= new(); Burbuja ??= new(); Hidro ??= new(); Tibunado ??= new(); Dominio ??= new();
+        DanoBaseTridente = Math.Clamp(DanoBaseTridente, 1, 1000);
+        PorcentajeGolpeTridente = Math.Clamp(PorcentajeGolpeTridente, 0, 10);
+        DanoMaximoTridente = Math.Clamp(DanoMaximoTridente, DanoBaseTridente, 1000);
         EspadasExtra ??= Array.Empty<int>();
         EspadasExcluidas ??= Array.Empty<int>();
         ArmasTridente ??= new[] { 280, 5687, 4061, 277, 802, 2332, 274, 537, 1186, 390, 1193, 406, 1200, 550, 3836, 1228, 756, 2331, 1947 };
