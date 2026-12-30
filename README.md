@@ -39,7 +39,8 @@ Datos en `tshock/triton/` (`config.json`, `triton.sqlite`). `/reload` recarga la
 - **Tornados:** Sharknado y Cthulhunado originales son hostiles (dañan a cualquiera), así que se
   representan con Typhoon y MiniSharkron propiedad del servidor.
 - **PvP:** el servidor comprueba que ambos jugadores estén vivos, hostiles, en equipos distintos y que el objetivo no esté en modo dios ni inmune. Dominio limita además los objetivos a su radio. La muerte usa el mensaje genérico.
-- **Mordida:** el evento de golpe no identifica el arma causante. Se exige espada seleccionada, animación de ataque activa, uso reciente y objetivo al alcance; esto reduce falsos positivos, pero no puede demostrar de forma absoluta qué entidad causó el golpe.
+- **Mordida:** el evento de golpe no identifica el arma causante. El plugin registra el arma y la ventana de ataque desde `itemAnimation`/`itemTime`, exige que siga seleccionada la misma espada y valida alcance y cooldown. Esto reduce falsos positivos, aunque el evento no permite demostrar de forma absoluta qué entidad causó el golpe.
+- **Proyectiles:** Bubble, Typhoon y MiniSharkron se crean desde el servidor, se configuran como amistosos y no hostiles, y se sincronizan a los clientes. El daño a NPC depende de la colisión nativa de Terraria; el PvP se valida y aplica por el servidor.
 - **Tibunado:** invoca el minion Tempest asociado al jugador. Su IA de minion se ejecuta con el comportamiento nativo de Terraria; debe probarse en multijugador para descartar diferencias de sincronización.
 - **Rotación:** 15 / 25 / 45 s son la duración de cada fase; configurable.
 - Las habilidades no dan experiencia en PvP.
