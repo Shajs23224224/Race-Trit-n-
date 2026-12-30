@@ -13,7 +13,7 @@ public sealed partial class TritonPlugin : TerrariaPlugin
     public override string Name => "Triton";
     public override string Author => "J";
     public override string Description => "Tritón - Raza Abisal";
-    public override Version Version => new(0, 1, 0);
+    public override Version Version => new(0, 2, 0);
 
     private sealed class State
     {
@@ -136,6 +136,7 @@ public sealed partial class TritonPlugin : TerrariaPlugin
             }
             if ((_tick + i) % 10 == 0) UpdateAquatic(pl, s);
             if ((_tick + i) % 15 == 0) EnsureShellEquipped(pl);
+            _abilities.Auto(pl, p, _tick);
             _dominion.Update(pl, p, s.Dominion, _tick);
         }
 

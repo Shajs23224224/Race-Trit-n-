@@ -88,7 +88,7 @@ public sealed class Abilities
         Vector2 center = pl.TPlayer.Center;
         var closest = new Vector2(Math.Clamp(center.X, target.Left, target.Right),
                                   Math.Clamp(center.Y, target.Top, target.Bottom));
-        float reach = Math.Max(it.width, it.height) * it.scale + 112f;
+        float reach = Math.Max(it.width, it.height) * it.scale + 192f;   // lanzas largas
         if (Vector2.Distance(center, closest) > reach) return false;
 
         BiteConfig cfg = _cfg().Mordida;
@@ -105,7 +105,7 @@ public sealed class Abilities
         const int tridentSharkProjectile = 408;
         const float tridentSharkSpeed = 32f;
         if (!_shots.Spawn(pl, tridentSharkProjectile, center, direction * tridentSharkSpeed,
-                          damage, now, 90)) return false;
+                          damage, now, 30, pierce: true)) return false;
         StartCooldown(p, "tridente_tiburon", cfg.EsperaSegundos, now);
         return true;
     }
@@ -133,19 +133,48 @@ public sealed class Abilities
 
         Vector2 aim = Combat.AimDirection(pl, 640f);
         int type = name == "burbuja" ? ProjectileID.Bubble : ProjectileID.Typhoon;
+        if (Volley(pl, p, a, type, aim, now, name == "burbuja" ? 90 : 150) == 0)
+            return "No hay espacio para crear los proyectiles. Inténtalo de nuevo.";
+        StartCooldown(p, name, a.EsperaSegundos, now);
+        return null;
+    }
+
+    private int Volley(TSPlayer pl, Profile p, AbilityConfig a, int type, Vector2 aim,
+                       long now, int life)
+    {
         int spawned = 0;
         for (int i = 0; i < a.Cantidad; i++)
         {
             double angle = (i - (a.Cantidad - 1) / 2.0) * 0.18;
             float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
             var vel = new Vector2(aim.X * cos - aim.Y * sin, aim.X * sin + aim.Y * cos) * a.Velocidad;
-            if (_shots.Spawn(pl, type, pl.TPlayer.Center, vel, Scale(a.Dano, p), now,
-                             name == "burbuja" ? 90 : 150))
+            if (_shots.Spawn(pl, type, pl.TPlayer.Center, vel, Scale(a.Dano, p), now, life))
                 spawned++;
         }
-        if (spawned == 0) return "No hay espacio para crear los proyectiles. Inténtalo de nuevo.";
-        StartCooldown(p, name, a.EsperaSegundos, now);
-        return null;
+        return spawned;
+    }
+
+    // ---------- Ataques automáticos ----------
+    public void Auto(TSPlayer pl, Profile p, long now)
+    {
+        Config c = _cfg();
+        if (!c.AtaquesAutomaticos || CoolingDown(p, "auto", now, out _)) return;
+        // Intervalo fijo: Marea no lo reduce.
+        _cooldowns[(p.AccountId, "auto")] = now + c.TicksAutomaticos();
+
+        Entity target = Combat.AutoTarget(pl, c.RangoAutomaticoPixeles);
+        if (target == null) return;
+        Vector2 aim = Combat.Unit(target.Center - pl.TPlayer.Center);
+
+        if (p.Stage >= c.Burbuja.Etapa)
+            Volley(pl, p, c.Burbuja, ProjectileID.Bubble, aim, now, 90);
+        if (p.Stage >= c.Hidro.Etapa)
+            Volley(pl, p, c.Hidro, ProjectileID.Typhoon, aim, now, 90);
+
+        // El Tempest ya dispara solo mientras existe: aquí solo se invoca cuando está listo.
+        if (p.Stage >= c.Tibunado.Etapa && !CoolingDown(p, "tibunado", now, out _) &&
+            Tibunado(pl, p, c.Tibunado, now))
+            StartCooldown(p, "tibunado", c.Tibunado.EsperaSegundos, now);
     }
 
     // ---------- Tibunado: Tempest nativo, propiedad del jugador ----------

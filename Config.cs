@@ -47,6 +47,10 @@ public sealed class Config
     public double XpPorVidaNpc = 0.25;
     public int XpMaximaPorNpc = 2500;
     public double[] MultiplicadorEtapa = { 1.0, 1.25, 1.5 };
+    // Burbuja, Hidro, Tibunado y Dominio atacan solos con este intervalo.
+    public bool AtaquesAutomaticos = true;
+    public double IntervaloAutomaticoSegundos = 0.5;
+    public float RangoAutomaticoPixeles = 480f;   // 30 tiles
     public BiteConfig Mordida = new();
     // Daño independiente para el proyectil automático ID 408 de los tridentes.
     public int DanoBaseTridente = 150;
@@ -60,6 +64,8 @@ public sealed class Config
     public int[] EspadasExcluidas = Array.Empty<int>();
     // Armas de asta de Terraria 1.4.5: lanzas, tridentes, picas y alabardas.
     public int[] ArmasTridente = { 280, 5687, 4061, 277, 802, 2332, 274, 537, 1186, 390, 1193, 406, 1200, 550, 3836, 1228, 756, 2331, 1947 };
+
+    public int TicksAutomaticos() => Math.Max(1, (int)Math.Round(IntervaloAutomaticoSegundos * 60));
 
     public static Config Load(string path)
     {
@@ -77,6 +83,8 @@ public sealed class Config
         if (MultiplicadorEtapa == null || MultiplicadorEtapa.Length != 3)
             MultiplicadorEtapa = new[] { 1.0, 1.25, 1.5 };
         Mordida ??= new(); Burbuja ??= new(); Hidro ??= new(); Tibunado ??= new(); Dominio ??= new();
+        IntervaloAutomaticoSegundos = Math.Clamp(IntervaloAutomaticoSegundos, 0.1, 60);
+        RangoAutomaticoPixeles = Math.Clamp(RangoAutomaticoPixeles, 64f, 1600f);
         DanoBaseTridente = Math.Clamp(DanoBaseTridente, 1, 1000);
         PorcentajeGolpeTridente = Math.Clamp(PorcentajeGolpeTridente, 0, 10);
         DanoMaximoTridente = Math.Clamp(DanoMaximoTridente, DanoBaseTridente, 1000);

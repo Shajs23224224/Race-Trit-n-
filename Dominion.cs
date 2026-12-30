@@ -50,6 +50,7 @@ public sealed class Dominion
         }
 
         int tick = s.PhaseTicks++;
+        int every = _cfg().TicksAutomaticos();
         var list = targets.Take(d.MaxObjetivos).ToList();
         TSPlayer target = list[(tick / 30) % list.Count];
         Vector2 at = target.TPlayer.Center;
@@ -62,28 +63,30 @@ public sealed class Dominion
         switch (s.Phase)
         {
             case 0:
-                if (tick % 15 == 0)
+                if (tick % every == 0)
                     Shot(ProjectileID.Bubble, at + new Vector2(_abilities.Jitter(48f), -128f),
                          new Vector2(_abilities.Jitter(1f), 7f), d.DanoBurbuja, 60);
                 break;
             case 1:
-                if (tick % 30 == 0)
+                if (tick % every == 0)
+                {
                     for (int k = -1; k <= 1; k++)
                         Shot(ProjectileID.Typhoon, at + new Vector2(_abilities.Jitter(12f), k * 40f),
                              new Vector2(0f, -2f), d.DanoSharknado, 40);
-                if (tick % 90 == 45)
                     Shot(ProjectileID.MiniSharkron, owner.TPlayer.Center,
                          Combat.Unit(at - owner.TPlayer.Center) * 11f, d.DanoSharknado, 60);
+                }
                 break;
             default:
-                if (tick % 30 == 0)
+                if (tick % every == 0)
+                {
                     for (int side = -1; side <= 1; side += 2)
                         for (int k = -1; k <= 1; k++)
                             Shot(ProjectileID.Typhoon, at + new Vector2(side * 64f, k * 40f),
                                  new Vector2(-side * 3f, 0f), d.DanoCthulhunado, 40);
-                if (tick % 60 == 30)
                     Shot(ProjectileID.MiniSharkron, at + new Vector2(_abilities.Jitter(80f), -160f),
                          new Vector2(0f, 10f), d.DanoCthulhunado, 60);
+                }
                 break;
         }
 

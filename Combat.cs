@@ -29,7 +29,33 @@ public static class Combat
             .ToList();
 
     public static bool ValidNpc(NPC n) =>
-        n != null && n.active && n.life > 0 && !n.friendly && !n.townNPC && n.type != NPCID.TargetDummy;
+        n != null && n.active && n.life > 0 && !n.friendly && !n.townNPC && n.type != NPCID.TargetDummy &&
+        !n.dontTakeDamage && !n.immortal;
+
+    /// <summary>
+    /// Objetivo de los ataques automáticos: enemigo PvP o, si no hay, NPC hostil más cercano,
+    /// siempre a la vista. Devuelve null si no hay a quién atacar.
+    /// </summary>
+    public static Entity AutoTarget(TSPlayer owner, float radius)
+    {
+        Player me = owner.TPlayer;
+        bool Visible(Entity e) =>
+            Collision.CanHit(me.position, me.width, me.height, e.position, e.width, e.height);
+
+        TSPlayer enemy = Enemies(owner, radius).FirstOrDefault(t => Visible(t.TPlayer));
+        if (enemy != null) return enemy.TPlayer;
+
+        NPC best = null;
+        float bestDist = radius * radius;
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC n = Main.npc[i];
+            if (!ValidNpc(n) || n.lifeMax <= 5) continue;     // ignora animalitos
+            float d = Vector2.DistanceSquared(me.Center, n.Center);
+            if (d < bestDist && Visible(n)) { best = n; bestDist = d; }
+        }
+        return best;
+    }
 
     /// <summary>Enemigo PvP más cercano; si no hay, NPC; si no, hacia donde mira.</summary>
     public static Vector2 AimDirection(TSPlayer owner, float radius)
