@@ -114,13 +114,7 @@ public sealed class ProjectileService
 
                 s.HitNpcs.Add(n);
                 int direction = npc.Center.X < currentCenter.X ? -1 : 1;
-                npc.StrikeNPC(new NPC.HitInfo
-                {
-                    Damage = Math.Max(1, s.Damage),
-                    Knockback = 2f,
-                    HitDirection = direction,
-                    Crit = false
-                });
+                npc.StrikeNPC(Math.Max(1, s.Damage), 2f, direction);
                 npc.ApplyInteraction(s.Owner, false);
                 NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, n);
                 onNpcTouch(npc, s.Account);
