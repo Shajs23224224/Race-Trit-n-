@@ -21,7 +21,7 @@ public sealed partial class TritonPlugin : TerrariaPlugin
         public long LastUse = -1000;
         public int LastWeaponType;
         public long LastWetBuff;
-        public long NextBurstTick, BurstUntil, LastMicroStep, LastTrailTick;
+        public long NextBurstTick, BurstUntil, LastTrailTick;
         public bool Wet, Dead;
         public DominionState Dominion = new();
     }
@@ -128,7 +128,7 @@ public sealed partial class TritonPlugin : TerrariaPlugin
                 continue;
             }
             s.Dead = false;
-            _propulsion.Update(pl, ref s.NextBurstTick, ref s.BurstUntil, ref s.LastMicroStep, ref s.LastTrailTick, _tick);
+            _propulsion.Update(pl, ref s.NextBurstTick, ref s.BurstUntil, ref s.LastTrailTick, _tick);
             if (pl.TPlayer.itemAnimation > 0 || pl.TPlayer.itemTime > 0)
             {
                 s.LastUse = _tick;
