@@ -21,6 +21,7 @@ public sealed partial class TritonPlugin : TerrariaPlugin
         public long LastUse = -1000;
         public int LastWeaponType;
         public long LastWetBuff;
+        public long NextBurstTick, BurstUntil, LastMicroStep;
         public bool Wet, Dead;
         public DominionState Dominion = new();
     }
@@ -30,6 +31,7 @@ public sealed partial class TritonPlugin : TerrariaPlugin
     private ProjectileService _shots;
     private Abilities _abilities;
     private Dominion _dominion;
+    private Propulsion _propulsion;
     private string _dir;
     private long _tick, _lastError = -10000;
     private readonly Dictionary<int, State> _states = new();
@@ -47,6 +49,7 @@ public sealed partial class TritonPlugin : TerrariaPlugin
         _shots = new ProjectileService();
         _abilities = new Abilities(() => _config, _shots);
         _dominion = new Dominion(() => _config, _shots, _abilities);
+        _propulsion = new Propulsion();
 
         ServerApi.Hooks.GameUpdate.Register(this, OnUpdate);
         ServerApi.Hooks.ServerLeave.Register(this, OnLeave);
@@ -125,6 +128,7 @@ public sealed partial class TritonPlugin : TerrariaPlugin
                 continue;
             }
             s.Dead = false;
+            _propulsion.Update(pl, ref s.NextBurstTick, ref s.BurstUntil, ref s.LastMicroStep, _tick);
             if (pl.TPlayer.itemAnimation > 0 || pl.TPlayer.itemTime > 0)
             {
                 s.LastUse = _tick;
