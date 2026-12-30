@@ -12,6 +12,8 @@ Plugin para TShock 6.2.1 / Terraria 1.4.5.8 (.NET 9).
 
 Con PC: `dotnet build -c Release`.
 
+La compilación automatizada se ejecuta con cada push y publica el artefacto `Triton` que contiene `Triton.dll`.
+
 ## Instalar
 Copia `Triton.dll` a `ServerPlugins`, reinicia y ejecuta:
 
