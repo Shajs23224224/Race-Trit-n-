@@ -94,8 +94,11 @@ public sealed class Abilities
         BiteConfig cfg = _cfg().Mordida;
         if (CoolingDown(p, "tridente_tiburon", now, out _)) return false;
 
-        int raw = cfg.DanoBase + (int)(Math.Max(0, hitDamage) * cfg.PorcentajeDelGolpe);
-        int damage = Math.Min(cfg.DanoMaximo, Scale(raw, p));
+        // El disparo de tridente tiene una escala propia: no hereda el daño base
+        // reducido de Mordida (15), que dejaba el proyectil en apenas 15-16 puntos.
+        int raw = _cfg().DanoBaseTridente +
+                  (int)(Math.Max(0, hitDamage) * _cfg().PorcentajeGolpeTridente);
+        int damage = Math.Min(_cfg().DanoMaximoTridente, Scale(raw, p));
         Vector2 direction = Combat.Unit(new Vector2(target.Center.X, target.Center.Y) - center);
         // El proyectil solicitado explícitamente para el disparo de tridente es el 408.
         // Velocidad fija alta para que salga con rapidez y alcance al objetivo sin demora.
