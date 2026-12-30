@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>Triton</AssemblyName>
+    <RootNamespace>Triton</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Trae TSAPI 6.2.1, OTAPI y Microsoft.Data.Sqlite como dependencias -->
+    <PackageReference Include="TShock" Version="6.2.1" />
+  </ItemGroup>
+</Project>
