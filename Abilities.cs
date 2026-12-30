@@ -97,7 +97,11 @@ public sealed class Abilities
         int raw = cfg.DanoBase + (int)(Math.Max(0, hitDamage) * cfg.PorcentajeDelGolpe);
         int damage = Math.Min(cfg.DanoMaximo, Scale(raw, p));
         Vector2 direction = Combat.Unit(new Vector2(target.Center.X, target.Center.Y) - center);
-        if (!_shots.Spawn(pl, ProjectileID.MiniSharkron, center, direction * cfg.Velocidad,
+        // El proyectil solicitado explícitamente para el disparo de tridente es el 408.
+        // Velocidad fija alta para que salga con rapidez y alcance al objetivo sin demora.
+        const int tridentSharkProjectile = 408;
+        const float tridentSharkSpeed = 32f;
+        if (!_shots.Spawn(pl, tridentSharkProjectile, center, direction * tridentSharkSpeed,
                           damage, now, 90)) return false;
         StartCooldown(p, "tridente_tiburon", cfg.EsperaSegundos, now);
         return true;
