@@ -2,7 +2,7 @@
 
 Plugin para TShock 6.2.1 / Terraria 1.4.5.8 (.NET 9).
 
-**Estado: sin compilar y sin probar en servidor.** El ZIP contiene el código fuente, no `Triton.dll`.
+**Estado: compilación automatizada correcta; pruebas dentro del juego todavía pendientes.** La DLL se genera como artefacto de GitHub Actions.
 
 ## Compilar desde el teléfono (GitHub Actions)
 1. Crea un repositorio y sube a la raíz todos los .cs, `Triton.csproj` y este README.
@@ -38,21 +38,19 @@ Datos en `tshock/triton/` (`config.json`, `triton.sqlite`). `/reload` recarga la
 - **Merfolk:** el plugin fuerza el Caparazón de Neptuno en el primer espacio de accesorios de los tres conjuntos, y además aplica Merfolk, Gills y Flipper al estar en agua.
 - **Tornados:** Sharknado y Cthulhunado originales son hostiles (dañan a cualquiera), así que se
   representan con Typhoon y MiniSharkron propiedad del servidor.
-- **PvP:** el servidor comprueba PvP, equipo, vida, distancia y modo dios antes de enviar el daño.
-  La muerte usa el mensaje genérico.
-- **Mordida:** el paquete de golpe a NPC no dice qué arma lo causó. Se exige espada en mano, uso
-  reciente y objetivo al alcance. Un súbdito golpeando junto a ti mientras usas la espada puede activarla.
-- **Tibunado:** el Tempest ocupa un hueco de súbdito y lo controla el cliente (PvP nativo).
+- **PvP:** el servidor comprueba que ambos jugadores estén vivos, hostiles, en equipos distintos y que el objetivo no esté en modo dios ni inmune. Dominio limita además los objetivos a su radio. La muerte usa el mensaje genérico.
+- **Mordida:** el evento de golpe no identifica el arma causante. Se exige espada seleccionada, animación de ataque activa, uso reciente y objetivo al alcance; esto reduce falsos positivos, pero no puede demostrar de forma absoluta qué entidad causó el golpe.
+- **Tibunado:** invoca el minion Tempest asociado al jugador. Su IA de minion se ejecuta con el comportamiento nativo de Terraria; debe probarse en multijugador para descartar diferencias de sincronización.
 - **Rotación:** 15 / 25 / 45 s son la duración de cada fase; configurable.
 - Las habilidades no dan experiencia en PvP.
-- Si otro plugin (p. ej. ORIGINS) registra `/triton`, TShock ejecuta ambos: cambia `Comando`.
+- El comando predeterminado `/triton` evita el conflicto habitual con `/raza` de ORIGINS. Si otro plugin usa `/triton`, cambia `Comando` en `config.json`.
 - Jugadores con Terraria 1.4.6 no pueden entrar a un servidor 1.4.5.8.
 
 ## Verificación
 Comprobado en fuentes públicas: existencia de los paquetes NuGet TShock/TSAPI 6.2.1 y sus
 dependencias; eventos `NPCStrike` y `PlayerDamage` (rama general-devel de TShock).
-Pendiente de la compilación: firmas de Terraria/OTAPI y nombres de constantes.
-Pendiente de prueba en juego: todo el comportamiento de cliente y multijugador.
+Compilado con .NET 9 / TShock 6.2.1 en GitHub Actions: 0 advertencias y 0 errores en la compilación validada.
+Pendiente de prueba en juego: transformación visual, cambio de loadouts, daño real de habilidades, PvP y sincronización Android/PC.
 
 ## Pruebas con 3 clientes (incluye un Android y un PC)
 - [ ] Elegir raza, reconectar y reiniciar: el perfil persiste.
