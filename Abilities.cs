@@ -25,17 +25,19 @@ public sealed class Abilities
         (int)Math.Min(1000, damage * _cfg().MultiplicadorEtapa[Math.Clamp(p.Stage, 1, 3) - 1]
                                    * (1 + 0.02 * p.Power));
 
-    private bool Ready(Profile p, string name, double seconds, long now, out int left)
+    private bool CoolingDown(Profile p, string name, long now, out int left)
     {
         left = 0;
-        var key = (p.AccountId, name);
-        if (_cooldowns.TryGetValue(key, out long until) && now < until)
-        {
-            left = (int)Math.Ceiling((until - now) / 60.0);
+        if (!_cooldowns.TryGetValue((p.AccountId, name), out long until) || now >= until)
             return false;
-        }
-        _cooldowns[key] = now + (long)(seconds * 60 * (1 - Math.Min(0.40, 0.01 * p.Tide)));
+        left = (int)Math.Ceiling((until - now) / 60.0);
         return true;
+    }
+
+    private void StartCooldown(Profile p, string name, double seconds, long now)
+    {
+        double reduction = 1 - Math.Min(0.40, 0.01 * p.Tide);
+        _cooldowns[(p.AccountId, name)] = now + Math.Max(1, (long)(seconds * 60 * reduction));
     }
 
     // ---------- Mordida del Tiburón ----------
@@ -47,62 +49,80 @@ public sealed class Abilities
                it.pick == 0 && it.axe == 0 && it.hammer == 0;
     }
 
-    public void TryBite(TSPlayer pl, Profile p, Rectangle target, int hitDamage, long now, long lastUse)
+    public bool TryBite(TSPlayer pl, Profile p, Rectangle target, int hitDamage, long now,
+                        long lastUse, int lastWeaponType)
     {
         Item it = pl.SelectedItem;
-        if (!Combat.Alive(pl) || !IsSword(it) || pl.TPlayer.itemAnimation <= 0 ||
-            pl.TPlayer.itemAnimationMax <= 0 || now - lastUse > 45) return;
+        if (!Combat.Alive(pl) || !IsSword(it) || it.type != lastWeaponType ||
+            now - lastUse < 0 || now - lastUse > 20) return false;
 
-        // Solo golpes al alcance de la hoja (descarta casi todos los impactos lejanos).
         Vector2 c = pl.TPlayer.Center;
         var closest = new Vector2(Math.Clamp(c.X, target.Left, target.Right),
                                   Math.Clamp(c.Y, target.Top, target.Bottom));
         float reach = Math.Max(it.width, it.height) * it.scale + 80f;
-        if (Vector2.Distance(c, closest) > reach) return;
+        if (Vector2.Distance(c, closest) > reach) return false;
 
         BiteConfig b = _cfg().Mordida;
-        if (!Ready(p, "mordida", b.EsperaSegundos, now, out _)) return;
+        if (CoolingDown(p, "mordida", now, out _)) return false;
 
         int raw = b.DanoBase + (int)(Math.Max(0, hitDamage) * b.PorcentajeDelGolpe);
         int damage = Math.Min(b.DanoMaximo, Scale(raw, p));
         Vector2 dir = Combat.Unit(new Vector2(target.Center.X, target.Center.Y) - c);
-        _shots.Spawn(pl, ProjectileID.MiniSharkron, c, dir * b.Velocidad, damage, now, 90);
+        if (!_shots.Spawn(pl, ProjectileID.MiniSharkron, c, dir * b.Velocidad,
+                          damage, now, 90)) return false;
+        StartCooldown(p, "mordida", b.EsperaSegundos, now);
+        return true;
     }
 
     // ---------- Activas ----------
     public string Use(string name, TSPlayer pl, Profile p, long now)
     {
         Config c = _cfg();
-        AbilityConfig a = name switch { "burbuja" => c.Burbuja, "hidro" => c.Hidro, _ => c.Tibunado };
+        AbilityConfig a = name switch
+        {
+            "burbuja" => c.Burbuja,
+            "hidro" => c.Hidro,
+            _ => c.Tibunado
+        };
         if (!Combat.Alive(pl)) return "No puedes usar habilidades estando muerto.";
         if (p.Stage < a.Etapa) return $"Esa habilidad requiere la evolución {a.Etapa}.";
-        if (!Ready(p, name, a.EsperaSegundos, now, out int left)) return $"En espera: {left} s.";
+        if (CoolingDown(p, name, now, out int left)) return $"En espera: {left} s.";
 
-        if (name == "tibunado") { Tibunado(pl, p, a, now); return null; }
+        if (name == "tibunado")
+        {
+            if (!Tibunado(pl, p, a, now)) return "No se pudo invocar el Tibunado; inténtalo de nuevo.";
+            StartCooldown(p, name, a.EsperaSegundos, now);
+            return null;
+        }
 
         Vector2 aim = Combat.AimDirection(pl, 640f);
         int type = name == "burbuja" ? ProjectileID.Bubble : ProjectileID.Typhoon;
+        int spawned = 0;
         for (int i = 0; i < a.Cantidad; i++)
         {
             double angle = (i - (a.Cantidad - 1) / 2.0) * 0.18;
             float cos = (float)Math.Cos(angle), sin = (float)Math.Sin(angle);
             var vel = new Vector2(aim.X * cos - aim.Y * sin, aim.X * sin + aim.Y * cos) * a.Velocidad;
-            _shots.Spawn(pl, type, pl.TPlayer.Center, vel, Scale(a.Dano, p), now, name == "burbuja" ? 90 : 150);
+            if (_shots.Spawn(pl, type, pl.TPlayer.Center, vel, Scale(a.Dano, p), now,
+                             name == "burbuja" ? 90 : 150))
+                spawned++;
         }
+        if (spawned == 0) return "No hay espacio para crear los proyectiles. Inténtalo de nuevo.";
+        StartCooldown(p, name, a.EsperaSegundos, now);
         return null;
     }
 
     // ---------- Tibunado: Tempest nativo, propiedad del jugador ----------
-    private void Tibunado(TSPlayer pl, Profile p, AbilityConfig a, long now)
+    private bool Tibunado(TSPlayer pl, Profile p, AbilityConfig a, long now)
     {
         EndTempest(pl.Index);
-        // Por debajo del límite MaxProjDamage de TShock (el cliente reenvía este proyectil).
         int damage = Math.Min(150, Scale(a.Dano, p));
         Vector2 pos = pl.TPlayer.Center;
         int i = Projectile.NewProjectile(Projectile.GetNoneSource(), pos.X, pos.Y - 48f, 0f, 0f,
                                          ProjectileID.Tempest, damage, 2f, pl.Index);
-        if (i < 0 || i >= Main.maxProjectiles) return;
+        if (i < 0 || i >= Main.maxProjectiles || !Main.projectile[i].active) return false;
         Main.projectile[i].originalDamage = damage;
+        Main.projectile[i].netUpdate = true;
         NetMessage.SendData(MessageID.SyncProjectile, -1, -1, null, i);
 
         int ticks = (int)(a.DuracionSegundos * 60 * (1 + Math.Min(0.50, 0.01 * p.Depth)));
@@ -110,13 +130,13 @@ public sealed class Abilities
         long token = ++_tempestToken;
         _tempests[pl.Index] = (projectileIndex, token, now + ticks);
 
-        // El buff va después: el cliente debe tener ya el minion o descartaría el buff.
         _scheduled.Add((now + 10, () =>
         {
             if (_tempests.TryGetValue(pl.Index, out var t) && t.projectileIndex == projectileIndex &&
                 t.token == token && pl.Account != null && pl.Account.ID == p.AccountId)
                 pl.SetBuff(BuffID.SharknadoMinion, ticks, true);
         }));
+        return true;
     }
 
     public void EndTempest(int owner)
@@ -147,6 +167,7 @@ public sealed class Abilities
     {
         foreach (int owner in _tempests.Keys.ToList()) EndTempest(owner);
         _scheduled.Clear();
+        _cooldowns.Clear();
     }
 
     public float Jitter(float range) => (float)(_rng.NextDouble() * 2 - 1) * range;
