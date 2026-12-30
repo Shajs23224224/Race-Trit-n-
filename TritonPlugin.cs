@@ -217,7 +217,9 @@ public sealed partial class TritonPlugin : TerrariaPlugin
         if (!Combat.ValidNpc(npc)) return;
         Participate(npc, p.AccountId);
         State state = StateOf(e.Player);
-        _abilities.TryBite(e.Player, p, Combat.Box(npc), e.Damage, _tick, state.LastUse, state.LastWeaponType);
+        Rectangle targetBox = Combat.Box(npc);
+        _abilities.TryBite(e.Player, p, targetBox, e.Damage, _tick, state.LastUse, state.LastWeaponType);
+        _abilities.TryTridentShark(e.Player, p, targetBox, e.Damage, _tick, state.LastUse, state.LastWeaponType);
     });
 
     private void OnPlayerDamage(object sender, GetDataHandlers.PlayerDamageEventArgs e) => Guard(() =>
@@ -228,7 +230,9 @@ public sealed partial class TritonPlugin : TerrariaPlugin
         TSPlayer target = TShock.Players[id];
         if (!Combat.CanPvp(e.Player, target)) return;
         State state = StateOf(e.Player);
-        _abilities.TryBite(e.Player, p, Combat.Box(target.TPlayer), e.Damage, _tick, state.LastUse, state.LastWeaponType);
+        Rectangle targetBox = Combat.Box(target.TPlayer);
+        _abilities.TryBite(e.Player, p, targetBox, e.Damage, _tick, state.LastUse, state.LastWeaponType);
+        _abilities.TryTridentShark(e.Player, p, targetBox, e.Damage, _tick, state.LastUse, state.LastWeaponType);
     });
 
     private void OnNpcKilled(NpcKilledEventArgs e) => Guard(() =>
