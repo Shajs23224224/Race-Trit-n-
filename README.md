@@ -23,21 +23,19 @@ Datos en `tshock/triton/` (`config.json`, `triton.sqlite`). `/reload` recarga la
 ## Comandos
 | Comando | Efecto |
 |---|---|
-| `/raza elegir Tritón` | Elige la raza |
-| `/raza info` | Nivel, XP y atributos |
-| `/raza evolucionar` | Nivel 20 → Abisal; 50 → Soberano |
-| `/raza atributo <poder\|marea\|profundidad> [n]` | Daño / espera / duración del Tibunado |
-| `/raza caparazon` | Entrega pendiente del Caparazón |
-| `/raza abandonar confirmar` | Deja la raza (conserva el nivel) |
+| `/triton elegir Tritón` | Elige la raza |
+| `/triton info` | Nivel, XP y atributos |
+| `/triton evolucionar` | Nivel 20 → Abisal; 50 → Soberano |
+| `/triton atributo <poder\|marea\|profundidad> [n]` | Daño / espera / duración del Tibunado |
+| `/triton caparazon` | Reaplica el Caparazón a los tres conjuntos |
+| `/triton abandonar confirmar` | Deja la raza (conserva el nivel) |
 | `/burbuja` (etapa 1), `/hidro` y `/tibunado` (etapa 2) | Habilidades |
 | `/dominio` (etapa 3) | Activa o desactiva el Dominio |
 | `/tritonadmin <xp\|nivel\|evolucion> <jugador> <valor>` | Administración |
 
 ## Decisiones y límites
-- **Merfolk:** según entiendo el cliente vanilla, la transformación visual depende de tener
-  equipado el Caparazón de Neptuno (o Moon/Celestial Shell); el buff enviado por el servidor no
-  basta. No pude leer esa parte del código para confirmarlo. El plugin entrega el caparazón una vez
-  por cuenta y además aplica Merfolk, Gills y Flipper al estar en agua.
+- **Caparazón forzado:** al elegir Tritón y periódicamente durante la sesión, el plugin reemplaza el primer accesorio (índice 3) en los tres conjuntos de equipo por el Caparazón de Neptuno. El accesorio anterior de esa ranura se pierde, según la regla de la raza.
+- **Merfolk:** el plugin fuerza el Caparazón de Neptuno en el primer espacio de accesorios de los tres conjuntos, y además aplica Merfolk, Gills y Flipper al estar en agua.
 - **Tornados:** Sharknado y Cthulhunado originales son hostiles (dañan a cualquiera), así que se
   representan con Typhoon y MiniSharkron propiedad del servidor.
 - **PvP:** el servidor comprueba PvP, equipo, vida, distancia y modo dios antes de enviar el daño.
@@ -47,7 +45,7 @@ Datos en `tshock/triton/` (`config.json`, `triton.sqlite`). `/reload` recarga la
 - **Tibunado:** el Tempest ocupa un hueco de súbdito y lo controla el cliente (PvP nativo).
 - **Rotación:** 15 / 25 / 45 s son la duración de cada fase; configurable.
 - Las habilidades no dan experiencia en PvP.
-- Si otro plugin (p. ej. ORIGINS) registra `/raza`, TShock ejecuta ambos: cambia `Comando`.
+- Si otro plugin (p. ej. ORIGINS) registra `/triton`, TShock ejecuta ambos: cambia `Comando`.
 - Jugadores con Terraria 1.4.6 no pueden entrar a un servidor 1.4.5.8.
 
 ## Verificación

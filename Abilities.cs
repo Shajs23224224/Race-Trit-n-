@@ -11,7 +11,7 @@ public sealed class Abilities
     private readonly ProjectileService _shots;
     private readonly Random _rng = new();
     private readonly Dictionary<(int account, string ability), long> _cooldowns = new();
-    private readonly Dictionary<int, (int identity, long expires)> _tempests = new();
+    private readonly Dictionary<int, (int projectileIndex, long expires)> _tempests = new();
     private readonly List<(long at, Action run)> _scheduled = new();
 
     public Abilities(Func<Config> cfg, ProjectileService shots)
@@ -49,7 +49,8 @@ public sealed class Abilities
     public void TryBite(TSPlayer pl, Profile p, Rectangle target, int hitDamage, long now, long lastUse)
     {
         Item it = pl.SelectedItem;
-        if (!Combat.Alive(pl) || !IsSword(it) || now - lastUse > 45) return;
+        if (!Combat.Alive(pl) || !IsSword(it) || pl.TPlayer.itemAnimation <= 0 ||
+            pl.TPlayer.itemAnimationMax <= 0 || now - lastUse > 45) return;
 
         // Solo golpes al alcance de la hoja (descarta casi todos los impactos lejanos).
         Vector2 c = pl.TPlayer.Center;
@@ -104,13 +105,13 @@ public sealed class Abilities
         NetMessage.SendData(MessageID.SyncProjectile, -1, -1, null, i);
 
         int ticks = (int)(a.DuracionSegundos * 60 * (1 + Math.Min(0.50, 0.01 * p.Depth)));
-        int identity = Main.projectile[i].identity;
-        _tempests[pl.Index] = (identity, now + ticks);
+        int projectileIndex = i;
+        _tempests[pl.Index] = (projectileIndex, now + ticks);
 
         // El buff va después: el cliente debe tener ya el minion o descartaría el buff.
         _scheduled.Add((now + 10, () =>
         {
-            if (_tempests.TryGetValue(pl.Index, out var t) && t.identity == identity)
+            if (_tempests.TryGetValue(pl.Index, out var t) && t.projectileIndex == projectileIndex)
                 pl.SetBuff(BuffID.SharknadoMinion, ticks, true);
         }));
     }
@@ -118,13 +119,12 @@ public sealed class Abilities
     public void EndTempest(int owner)
     {
         if (!_tempests.Remove(owner, out var t)) return;
-        for (int i = 0; i < Main.maxProjectiles; i++)
+        if (t.projectileIndex >= 0 && t.projectileIndex < Main.maxProjectiles)
         {
-            Projectile pr = Main.projectile[i];
-            if (pr.active && pr.owner == owner && pr.identity == t.identity && pr.type == ProjectileID.Tempest)
-                pr.active = false;
+            Projectile pr = Main.projectile[t.projectileIndex];
+            if (pr.active && pr.owner == owner && pr.type == ProjectileID.Tempest)
+                pr.Kill();
         }
-        NetMessage.SendData(MessageID.KillProjectile, -1, -1, null, t.identity, owner);
     }
 
     public void Update(long now)

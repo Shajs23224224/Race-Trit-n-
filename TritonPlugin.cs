@@ -126,6 +126,7 @@ public sealed partial class TritonPlugin : TerrariaPlugin
             s.Dead = false;
             if (pl.TPlayer.controlUseItem) s.LastUse = _tick;
             if ((_tick + i) % 10 == 0) UpdateAquatic(pl, s);
+            if ((_tick + i) % 15 == 0) EnsureShellEquipped(pl);
             _dominion.Update(pl, p, s.Dominion, _tick);
         }
 
@@ -156,6 +157,40 @@ public sealed partial class TritonPlugin : TerrariaPlugin
             s.LastWetBuff = _tick;
         }
         s.Wet = wet;
+    }
+
+
+    private void EnsureShellEquipped(TSPlayer pl)
+    {
+        if (pl?.TPlayer == null || !pl.Active) return;
+        Player player = pl.TPlayer;
+        bool activeChanged = EnsureShellSlot(player.armor);
+        bool loadoutChanged = false;
+
+        // Terraria 1.4.5 mantiene tres conjuntos independientes; índice 3 es el primer accesorio.
+        if (player.Loadouts != null)
+        {
+            foreach (EquipmentLoadout loadout in player.Loadouts)
+                if (loadout?.Armor != null)
+                    loadoutChanged |= EnsureShellSlot(loadout.Armor);
+        }
+
+        if (activeChanged)
+            NetMessage.SendData(MessageID.SyncEquipment, -1, -1, null, pl.Index, 3);
+        if (activeChanged || loadoutChanged)
+            NetMessage.SendData(MessageID.SyncPlayer, -1, -1, null, pl.Index);
+    }
+
+    private static bool EnsureShellSlot(Item[] armor)
+    {
+        const int firstAccessorySlot = 3;
+        if (armor == null || armor.Length <= firstAccessorySlot) return false;
+        Item slot = armor[firstAccessorySlot];
+        if (slot != null && slot.type == ItemID.NeptunesShell && slot.stack == 1) return false;
+        if (slot == null) armor[firstAccessorySlot] = slot = new Item();
+        slot.SetDefaults(ItemID.NeptunesShell);
+        slot.stack = 1;
+        return true;
     }
 
     // ---------- combate ----------

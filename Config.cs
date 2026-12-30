@@ -38,7 +38,7 @@ public sealed class DominionConfig
 
 public sealed class Config
 {
-    public string Comando = "raza";            // requiere reiniciar si cambia
+    public string Comando = "triton";            // requiere reiniciar si cambia
     public bool EntregarCaparazonDeNeptuno = true;
     public int NivelAbisal = 20;
     public int NivelSoberano = 50;
@@ -68,7 +68,7 @@ public sealed class Config
 
     private void Validate()
     {
-        if (string.IsNullOrWhiteSpace(Comando)) Comando = "raza";
+        if (string.IsNullOrWhiteSpace(Comando) || Comando.Equals("raza", StringComparison.OrdinalIgnoreCase)) Comando = "triton";
         if (MultiplicadorEtapa == null || MultiplicadorEtapa.Length != 3)
             MultiplicadorEtapa = new[] { 1.0, 1.25, 1.5 };
         Mordida ??= new(); Burbuja ??= new(); Hidro ??= new(); Tibunado ??= new(); Dominio ??= new();

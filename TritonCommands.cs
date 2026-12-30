@@ -44,13 +44,13 @@ public sealed partial class TritonPlugin
             p.Stage = 1;                 // conserva nivel y XP si la abandonó antes
             _store.Save(p);
             pl.SendSuccessMessage("Ahora eres un Tritón.");
-            GiveShell(pl, p);
+            EnsureShellEquipped(pl);
             return;
         }
         if (sub == "ayuda")
         {
             pl.SendInfoMessage($"/{_config.Comando} elegir Tritón | info | evolucionar | atributo <poder|marea|profundidad> [n]");
-            pl.SendInfoMessage("/burbuja /hidro /tibunado /dominio | caparazon | abandonar confirmar");
+            pl.SendInfoMessage("/burbuja /hidro /tibunado /dominio | abandonar confirmar");
             return;
         }
         if (p.Stage == 0) { pl.SendErrorMessage($"Primero usa /{_config.Comando} elegir Tritón"); return; }
@@ -73,7 +73,8 @@ public sealed partial class TritonPlugin
                 Spend(pl, p, arg, args.Parameters.Count > 2 ? args.Parameters[2] : "1");
                 break;
             case "caparazon":
-                GiveShell(pl, p);
+                EnsureShellEquipped(pl);
+                pl.SendSuccessMessage("Caparazón de Neptuno sincronizado en los tres conjuntos.");
                 break;
             case "abandonar":
                 if (arg != "confirmar") { pl.SendErrorMessage($"Usa /{_config.Comando} abandonar confirmar"); break; }
@@ -91,19 +92,6 @@ public sealed partial class TritonPlugin
         }
     });
 
-    private void GiveShell(TSPlayer pl, Profile p)
-    {
-        if (!_config.EntregarCaparazonDeNeptuno || p.ShellDelivered) return;
-        if (!pl.InventorySlotAvailable)
-        {
-            pl.SendErrorMessage($"Libera un hueco y usa /{_config.Comando} caparazon.");
-            return;
-        }
-        p.ShellDelivered = true;
-        _store.Save(p);                  // se guarda antes para que no pueda duplicarse
-        pl.GiveItem(ItemID.NeptunesShell, 1);
-        pl.SendInfoMessage("Equipa el Caparazón de Neptuno como accesorio para transformarte en el agua.");
-    }
 
     private void Spend(TSPlayer pl, Profile p, string attr, string amountText)
     {

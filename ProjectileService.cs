@@ -17,7 +17,7 @@ public sealed class ProjectileService
 
     private sealed class Shot
     {
-        public int Index, Identity, Type, Owner, Account, Damage, ImmunityTicks;
+        public int Index, Type, Owner, Account, Damage, ImmunityTicks;
         public float MaxRange;
         public long Expires;
     }
@@ -37,14 +37,14 @@ public sealed class ProjectileService
 
         _shots.Add(new Shot
         {
-            Index = i, Identity = Main.projectile[i].identity, Type = type, Owner = owner.Index,
+            Index = i, Type = type, Owner = owner.Index,
             Account = owner.Account.ID, Damage = damage, Expires = now + lifeTicks,
             MaxRange = maxRange, ImmunityTicks = immunityTicks
         });
     }
 
     private static bool Same(Projectile p, Shot s) =>
-        p.active && p.identity == s.Identity && p.type == s.Type && p.owner == Main.myPlayer;
+        p.active && p.whoAmI == s.Index && p.type == s.Type && p.owner == Main.myPlayer;
 
     public void Update(long now, Action<NPC, int> onNpcTouch)
     {
@@ -64,14 +64,13 @@ public sealed class ProjectileService
 
             Rectangle box = Combat.Box(p);
 
-            // Zona ampliada con la velocidad: anota autoría antes de que el motor resuelva el golpe.
+            // Registra participación solo cuando el área real del proyectil intersecta al NPC.
             Rectangle reach = box;
-            reach.Inflate((int)Math.Abs(p.velocity.X) + 8, (int)Math.Abs(p.velocity.Y) + 8);
             for (int n = 0; n < Main.maxNPCs; n++)
             {
                 NPC npc = Main.npc[n];
                 if (!Combat.ValidNpc(npc) || !reach.Intersects(Combat.Box(npc))) continue;
-                npc.ApplyInteraction(s.Owner);
+                npc.ApplyInteraction(s.Owner, false);
                 onNpcTouch(npc, s.Account);
             }
 
